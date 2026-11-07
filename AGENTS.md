@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- No backend: all data (audio Blobs + metadata) lives in IndexedDB via `src/lib/sound-db.ts`; never call an online API for normal app use — the app must work fully offline.
+- Store the real file bytes (`file.arrayBuffer()` → Blob), never file paths or object URLs — picker files on Android are temporary.
+- All playback goes through the single engine in `src/lib/player.ts` so one sound plays at a time and STOP ALL stops everything.
+- Service worker comes from vite-plugin-pwa (generateSW, `outDir: dist/client` because published static files are served from there) and is registered only by `src/lib/pwa.ts`, which refuses dev/iframe/preview hosts — keeps the Lovable preview free of stale caches.
+- Pages use NetworkFirst caching; `src/lib/pwa.ts` pre-warms every app page so any screen opens offline — add new routes to its page list.
+- Fonts are bundled via @fontsource (not Google Fonts links) so they are precached for offline use.
