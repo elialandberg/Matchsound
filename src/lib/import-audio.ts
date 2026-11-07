@@ -27,8 +27,10 @@ function probeDuration(blob: Blob): Promise<number | null> {
       15000,
     );
     el.preload = "metadata";
-    el.onloadedmetadata = () =>
-      finish(() => resolve(Number.isFinite(el.duration) ? el.duration : null));
+    el.onloadedmetadata = () => {
+      const d = el.duration;
+      finish(() => resolve(Number.isFinite(d) ? d : null));
+    };
     el.onerror = () =>
       finish(() =>
         reject(new Error("This phone can't play the file. It may be damaged or use an unusual encoding.")),
