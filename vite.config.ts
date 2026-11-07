@@ -8,6 +8,7 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   tanstackStart: {
@@ -15,4 +16,37 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  plugins: [
+    VitePWA({
+      // The only registrar is src/lib/pwa.ts (guarded against preview/dev).
+      injectRegister: null,
+      registerType: "autoUpdate",
+      devOptions: { enabled: false },
+      filename: "sw.js",
+      // The manifest is a static file in public/manifest.webmanifest.
+      manifest: false,
+      workbox: {
+        globPatterns: ["**/*.{js,css,woff,woff2,png,svg,ico,webmanifest}"],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        navigateFallback: null,
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        runtimeCaching: [
+          {
+            // Pages: always try the network first, fall back to the last cached copy offline.
+            urlPattern: ({ request, url }) =>
+              request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "matchsound-pages",
+              networkTimeoutSeconds: 4,
+              matchOptions: { ignoreVary: true, ignoreSearch: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
+      },
+    }),
+  ],
 });
