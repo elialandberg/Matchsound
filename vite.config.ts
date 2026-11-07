@@ -23,6 +23,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       devOptions: { enabled: false },
       filename: "sw.js",
+      // Published builds serve static files from dist/client; the plugin would otherwise
+      // write to the root build dir (dist), which is never served.
+      outDir: "dist/client",
       // The manifest is a static file in public/manifest.webmanifest.
       manifest: false,
       workbox: {
