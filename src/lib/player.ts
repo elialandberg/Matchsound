@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 
+import { pickStartPosition } from "./break-start";
 import type { CategoryId } from "./categories";
 import { pickNextSound } from "./random-pick";
 import type { SoundRecord } from "./sound-db";
@@ -16,10 +17,19 @@ export type NowPlaying = {
   source: "board" | "preview";
 } | null;
 
+type PlayOptions = {
+  /** Loop the whole file from 00:00 after it reaches the end. */
+  loop?: boolean;
+  /** Choose where to start once the real length of the file is known. */
+  pickStart?: (duration: number) => number;
+};
+
 let audio: HTMLAudioElement | null = null;
 let currentUrl: string | null = null;
 let nowPlaying: NowPlaying = null;
+let pendingSeek: (() => void) | null = null;
 const lastPlayed = new Map<CategoryId, string>();
+let lastBreakStart: { soundId: string; start: number } | null = null;
 const listeners = new Set<() => void>();
 
 function emit(next: NowPlaying) {
@@ -32,6 +42,7 @@ function getAudio(): HTMLAudioElement {
     audio = new Audio();
     audio.preload = "auto";
     audio.addEventListener("ended", () => {
+      // Looping sounds never fire "ended"; this only ends one-shot sounds.
       releaseUrl();
       emit(null);
     });
@@ -46,9 +57,16 @@ function releaseUrl() {
   }
 }
 
+function clearPendingSeek() {
+  if (audio && pendingSeek) audio.removeEventListener("loadedmetadata", pendingSeek);
+  pendingSeek = null;
+}
+
 export function stopAll() {
+  clearPendingSeek();
   if (audio) {
     audio.pause();
+    audio.loop = false;
     audio.removeAttribute("src");
     audio.load();
   }
@@ -58,13 +76,38 @@ export function stopAll() {
 
 export class PlaybackError extends Error {}
 
-export async function playSound(sound: SoundRecord, source: "board" | "preview"): Promise<void> {
+export async function playSound(
+  sound: SoundRecord,
+  source: "board" | "preview",
+  options: PlayOptions = {},
+): Promise<void> {
   stopAll();
   const el = getAudio();
   const url = URL.createObjectURL(sound.blob);
   currentUrl = url;
+  el.loop = options.loop ?? false;
   el.src = url;
   el.currentTime = 0;
+
+  const { pickStart } = options;
+  if (pickStart) {
+    // Seek as soon as the length is known — before any audio is heard.
+    const seek = () => {
+      pendingSeek = null;
+      if (currentUrl !== url) return;
+      const start = pickStart(el.duration);
+      if (start > 0) {
+        try {
+          el.currentTime = start;
+        } catch {
+          // Seeking failed — just play from the beginning.
+        }
+      }
+    };
+    pendingSeek = seek;
+    el.addEventListener("loadedmetadata", seek, { once: true });
+  }
+
   emit({ soundId: sound.id, name: sound.name, category: sound.category, source });
   try {
     await el.play();
@@ -91,6 +134,24 @@ export async function playCategory(category: CategoryId, sounds: SoundRecord[]) 
   const next = inCategory.find((s) => s.id === nextId);
   if (!next) return;
   lastPlayed.set(category, next.id);
+
+  if (category === "break") {
+    // Break music: random start point, then loop the whole mix from 00:00.
+    await playSound(next, "board", {
+      loop: true,
+      pickStart: (duration) => {
+        const previous = lastBreakStart?.soundId === next.id ? lastBreakStart.start : null;
+        const start = pickStartPosition(
+          Number.isFinite(duration) ? duration : next.duration,
+          previous,
+        );
+        lastBreakStart = { soundId: next.id, start };
+        return start;
+      },
+    });
+    return;
+  }
+
   await playSound(next, "board");
 }
 
