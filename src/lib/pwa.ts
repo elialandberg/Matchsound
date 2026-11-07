@@ -11,7 +11,7 @@ const APP_PAGES = ["/", "/library"];
 function isPreviewHost(hostname: string): boolean {
   const lovableHost = /\.(lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(hostname);
   if (lovableHost) {
-    const label = hostname.split(".")[0];
+    const label = hostname.split(".")[0] ?? "";
     if (/^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(label)) return true;
     if (/^project--.+-dev$/.test(label)) return true;
   }

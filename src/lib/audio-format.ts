@@ -39,7 +39,7 @@ export function detectAudioFormat(fileName: string, mimeType: string): Supported
   const match = /\.([a-z0-9]+)$/i.exec(fileName.trim());
   const ext = match?.[1]?.toLowerCase();
   if (ext && EXT_TO_FORMAT[ext]) return EXT_TO_FORMAT[ext];
-  const mime = mimeType.toLowerCase().split(";")[0].trim();
+  const mime = (mimeType.toLowerCase().split(";")[0] ?? "").trim();
   if (mime && MIME_TO_FORMAT[mime]) return MIME_TO_FORMAT[mime];
   return null;
 }
