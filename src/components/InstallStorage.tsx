@@ -20,7 +20,8 @@ export function InstallNotice() {
     >
       <Download className="size-4 shrink-0 text-primary" aria-hidden />
       <span>
-        MatchSound is not installed. <strong className="text-foreground">Install before importing.</strong>
+        MatchSound is not installed.{" "}
+        <strong className="text-foreground">Install before importing.</strong>
       </span>
       <span className="ml-auto shrink-0 font-condensed font-bold uppercase text-primary">How</span>
     </Link>
@@ -34,7 +35,10 @@ export function InstallStorageSettings() {
   return (
     <div className="space-y-5">
       <section aria-labelledby="install-heading" className="rounded-2xl bg-surface p-4">
-        <h2 id="install-heading" className="flex items-center gap-2 font-display text-2xl tracking-wide">
+        <h2
+          id="install-heading"
+          className="flex items-center gap-2 font-display text-2xl tracking-wide"
+        >
           <Download className="size-5 text-primary" aria-hidden />
           Installation
         </h2>
@@ -88,7 +92,10 @@ export function InstallStorageSettings() {
             <AccordionContent>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
                 <li>Open MatchSound in Chrome or Edge with an internet connection.</li>
-                <li>Click the install icon in the address bar, or open the browser menu and choose “Install MatchSound”.</li>
+                <li>
+                  Click the install icon in the address bar, or open the browser menu and choose
+                  “Install MatchSound”.
+                </li>
                 <li>Confirm Install and launch the installed app.</li>
               </ol>
             </AccordionContent>
@@ -97,7 +104,10 @@ export function InstallStorageSettings() {
       </section>
 
       <section aria-labelledby="storage-heading" className="rounded-2xl bg-surface p-4">
-        <h2 id="storage-heading" className="flex items-center gap-2 font-display text-2xl tracking-wide">
+        <h2
+          id="storage-heading"
+          className="flex items-center gap-2 font-display text-2xl tracking-wide"
+        >
           <HardDrive className="size-5 text-primary" aria-hidden />
           Local storage
         </h2>
@@ -115,7 +125,8 @@ export function InstallStorageSettings() {
               <TriangleAlert className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
               <p>
                 <strong className="block text-warning">Permanent storage not granted</strong>
-                Your sounds remain on this device, but the browser may remove them if it needs space.
+                Your sounds remain on this device, but the browser may remove them if it needs
+                space.
               </p>
             </>
           ) : storageStatus === "unsupported" ? (
@@ -123,7 +134,8 @@ export function InstallStorageSettings() {
               <Info className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
               <p>
                 <strong className="block text-warning">Storage protection unavailable</strong>
-                This browser does not support permanent storage requests. Sounds are still stored locally.
+                This browser does not support permanent storage requests. Sounds are still stored
+                locally.
               </p>
             </>
           ) : (

@@ -1,11 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
-import {
-  detectAudioFormat,
-  displayName,
-  FORMAT_MIME,
-  type SupportedFormat,
-} from "./audio-format";
+import { detectAudioFormat, displayName, FORMAT_MIME, type SupportedFormat } from "./audio-format";
 import { CATEGORIES, isCategoryId, type CategoryId } from "./categories";
 import type { SoundRecord } from "./sound-db";
 
@@ -48,6 +43,16 @@ function emptyCounts(): Record<CategoryId, number> {
   return { home: 0, away: 0, penalty: 0, start: 0, break: 0 };
 }
 
+function readBlob(blob: Blob): Promise<ArrayBuffer> {
+  if (typeof blob.arrayBuffer === "function") return blob.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error ?? new Error("The audio data could not be read."));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
 export function backupFileName(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -66,7 +71,7 @@ export async function createLibraryBackup(
   for (const [index, sound] of sounds.entries()) {
     const format = detectAudioFormat(sound.fileName, sound.mimeType);
     if (!format) throw new Error(`“${sound.fileName}” is not a supported audio file.`);
-    const bytes = new Uint8Array(await sound.blob.arrayBuffer());
+    const bytes = new Uint8Array(await readBlob(sound.blob));
     if (bytes.byteLength === 0) throw new Error(`“${sound.fileName}” is empty.`);
     const path = `audio/${String(index + 1).padStart(3, "0")}.${format}`;
     files[path] = bytes;
@@ -99,8 +104,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function validSettings(value: unknown): value is LibrarySettings {
-  if (!isRecord(value) || !Array.isArray(value.categories)) return false;
-  const categories = value.categories;
+  if (!isRecord(value) || !Array.isArray(value["categories"])) return false;
+  const categories = value["categories"];
   return (
     categories.length === CATEGORIES.length &&
     categories.every(isCategoryId) &&
@@ -146,7 +151,8 @@ export async function readLibraryBackup(input: ArrayBuffer | Uint8Array): Promis
   }
 
   const manifestBytes = files[MANIFEST_PATH];
-  if (!manifestBytes) throw new Error("This ZIP is not a MatchSound backup (manifest.json is missing).");
+  if (!manifestBytes)
+    throw new Error("This ZIP is not a MatchSound backup (manifest.json is missing).");
 
   let raw: unknown;
   try {
@@ -154,14 +160,14 @@ export async function readLibraryBackup(input: ArrayBuffer | Uint8Array): Promis
   } catch {
     throw new Error("The backup manifest could not be read.");
   }
-  if (!isRecord(raw) || raw.format !== BACKUP_FORMAT || raw.version !== BACKUP_VERSION) {
+  if (!isRecord(raw) || raw["format"] !== BACKUP_FORMAT || raw["version"] !== BACKUP_VERSION) {
     throw new Error("This backup has an unsupported format or version.");
   }
   if (
-    typeof raw.exportedAt !== "string" ||
-    !Number.isFinite(Date.parse(raw.exportedAt)) ||
-    !validSettings(raw.settings) ||
-    !Array.isArray(raw.sounds)
+    typeof raw["exportedAt"] !== "string" ||
+    !Number.isFinite(Date.parse(raw["exportedAt"])) ||
+    !validSettings(raw["settings"]) ||
+    !Array.isArray(raw["sounds"])
   ) {
     throw new Error("The backup manifest is incomplete or invalid.");
   }
@@ -171,7 +177,7 @@ export async function readLibraryBackup(input: ArrayBuffer | Uint8Array): Promis
   const ids = new Set<string>();
   const paths = new Set<string>();
 
-  for (const item of raw.sounds) {
+  for (const item of raw["sounds"]) {
     const sound = validateSound(item);
     const format: SupportedFormat | null = detectAudioFormat(sound.fileName, sound.mimeType);
     if (!format) throw new Error(`“${sound.fileName}” is not an MP3, WAV or M4A file.`);
@@ -190,7 +196,7 @@ export async function readLibraryBackup(input: ArrayBuffer | Uint8Array): Promis
     // Copy and read the bytes back before restore, so no object URLs or temporary paths are used.
     const copy = bytes.slice().buffer as ArrayBuffer;
     const blob = new Blob([copy], { type: FORMAT_MIME[format] });
-    const readable = await blob.arrayBuffer();
+    const readable = await readBlob(blob);
     if (readable.byteLength !== sound.size) {
       throw new Error(`The audio data for “${sound.fileName}” could not be read.`);
     }
@@ -209,5 +215,5 @@ export async function readLibraryBackup(input: ArrayBuffer | Uint8Array): Promis
     counts[sound.category]++;
   }
 
-  return { exportedAt: raw.exportedAt, settings: raw.settings, records, counts };
+  return { exportedAt: raw["exportedAt"], settings: raw["settings"], records, counts };
 }

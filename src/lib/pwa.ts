@@ -6,7 +6,7 @@
 
 const SW_URL = "/sw.js";
 const PAGES_CACHE = "matchsound-pages";
-const APP_PAGES = ["/", "/library"];
+const APP_PAGES = ["/", "/library", "/settings"];
 
 function isPreviewHost(hostname: string): boolean {
   const lovableHost = /\.(lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(hostname);

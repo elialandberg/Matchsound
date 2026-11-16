@@ -57,8 +57,8 @@ export function FirstRunGuide() {
               </p>
               <p className="flex gap-3">
                 <Smartphone className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-                Your library does not transfer automatically to another phone. Use Settings →
-                Backup to move a copy yourself.
+                Your library does not transfer automatically to another phone. Use Settings → Backup
+                to move a copy yourself.
               </p>
             </div>
           </AlertDialogDescription>

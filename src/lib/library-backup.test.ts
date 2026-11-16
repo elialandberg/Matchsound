@@ -4,6 +4,15 @@ import { describe, expect, it } from "vitest";
 import { backupFileName, createLibraryBackup, readLibraryBackup } from "./library-backup";
 import type { SoundRecord } from "./sound-db";
 
+function bytesOf(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
 function sound(overrides: Partial<SoundRecord> = {}): SoundRecord {
   const bytes = new Uint8Array([1, 2, 3, 4]);
   return {
@@ -38,15 +47,24 @@ describe("local library backup", () => {
       duration: 12.5,
       createdAt: 1234,
     });
-    expect(new Uint8Array(await plan.records[0]!.blob.arrayBuffer())).toEqual(
+    expect(new Uint8Array(await bytesOf(plan.records[0]!.blob))).toEqual(
       new Uint8Array([1, 2, 3, 4]),
     );
   });
 
+  it.each([
+    { fileName: "goal.mp3", mimeType: "audio/mpeg" },
+    { fileName: "goal.wav", mimeType: "audio/wav" },
+    { fileName: "goal.m4a", mimeType: "audio/mp4" },
+  ])("keeps $fileName supported through export and restore", async ({ fileName, mimeType }) => {
+    const zip = await createLibraryBackup([sound({ fileName, mimeType })]);
+    const plan = await readLibraryBackup(zip);
+    expect(plan.records[0]?.fileName).toBe(fileName);
+    expect(plan.records[0]?.mimeType).toBe(mimeType);
+  });
+
   it("uses a clear local-date file name", () => {
-    expect(backupFileName(new Date(2026, 10, 15, 23, 59))).toBe(
-      "matchsound-backup-2026-11-15.zip",
-    );
+    expect(backupFileName(new Date(2026, 10, 15, 23, 59))).toBe("matchsound-backup-2026-11-15.zip");
   });
 
   it("rejects a ZIP without a MatchSound manifest", async () => {

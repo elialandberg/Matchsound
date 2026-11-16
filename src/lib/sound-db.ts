@@ -98,6 +98,35 @@ export async function setSoundCategory(id: string, category: CategoryId): Promis
   });
 }
 
+/**
+ * Commit a validated restore in one transaction. If clear or any put fails,
+ * IndexedDB aborts the whole transaction, leaving the previous library intact.
+ */
+export async function writeRestoredSounds(
+  records: SoundRecord[],
+  mode: "add" | "replace",
+): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    try {
+      if (mode === "replace") store.clear();
+      for (const record of records) store.put(record);
+    } catch (err) {
+      tx.abort();
+      reject(err);
+      return;
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("Could not restore the sound library."));
+    tx.onabort = () =>
+      reject(
+        tx.error ?? new Error("The restore was cancelled. Your previous library is unchanged."),
+      );
+  });
+}
+
 export function isQuotaError(err: unknown): boolean {
   return (
     err instanceof DOMException &&

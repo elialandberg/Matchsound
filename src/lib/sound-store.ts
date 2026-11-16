@@ -6,6 +6,7 @@ import {
   getAllSounds,
   putSound,
   setSoundCategory,
+  writeRestoredSounds,
   type SoundRecord,
 } from "./sound-db";
 
@@ -69,4 +70,12 @@ export async function removeSound(id: string) {
 export async function moveSound(id: string, category: CategoryId) {
   await setSoundCategory(id, category);
   setState({ sounds: state.sounds.map((s) => (s.id === id ? { ...s, category } : s)) });
+}
+
+export async function restoreSoundLibrary(records: SoundRecord[], mode: "add" | "replace") {
+  await writeRestoredSounds(records, mode);
+  const sounds = (mode === "replace" ? records : [...state.sounds, ...records]).sort(
+    (a, b) => a.createdAt - b.createdAt,
+  );
+  setState({ status: "ready", sounds, error: null });
 }

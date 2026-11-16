@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Library, Square } from "lucide-react";
+import { Library, Settings, Square } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppHeader, Wordmark } from "@/components/AppHeader";
 import { Equalizer } from "@/components/Equalizer";
+import { FirstRunGuide } from "@/components/FirstRunGuide";
+import { InstallNotice } from "@/components/InstallStorage";
 import { CATEGORIES, type CategoryId } from "@/lib/categories";
 import { playCategory, stopAll, useNowPlaying } from "@/lib/player";
 import { useSoundLibrary } from "@/lib/sound-store";
@@ -15,12 +17,14 @@ export const Route = createFileRoute("/")({
       { title: "MatchSound — Soundboard" },
       {
         name: "description",
-        content: "Tap to play goal horns, penalty stings and break music at youth matches — offline.",
+        content:
+          "Tap to play goal horns, penalty stings and break music at youth matches — offline.",
       },
       { property: "og:title", content: "MatchSound — Soundboard" },
       {
         property: "og:description",
-        content: "Tap to play goal horns, penalty stings and break music at youth matches — offline.",
+        content:
+          "Tap to play goal horns, penalty stings and break music at youth matches — offline.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -60,17 +64,27 @@ function Soundboard() {
       <AppHeader
         left={<Wordmark />}
         right={
-          <Link
-            to="/library"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-secondary px-3 font-condensed text-base font-bold uppercase tracking-wide text-secondary-foreground active:bg-accent"
-          >
-            <Library className="size-5" aria-hidden />
-            Library
-          </Link>
+          <>
+            <Link
+              to="/settings"
+              aria-label="Settings and backup"
+              className="inline-flex size-11 items-center justify-center rounded-xl bg-secondary text-secondary-foreground active:bg-accent"
+            >
+              <Settings className="size-5" aria-hidden />
+            </Link>
+            <Link
+              to="/library"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-secondary px-3 font-condensed text-base font-bold uppercase tracking-wide text-secondary-foreground active:bg-accent"
+            >
+              <Library className="size-5" aria-hidden />
+              Library
+            </Link>
+          </>
         }
       />
 
       <main className="flex min-h-0 flex-1 flex-col gap-3 px-3 pb-3">
+        <InstallNotice />
         {status === "ready" && totalSounds === 0 && (
           <Link
             to="/library"
@@ -137,6 +151,7 @@ function Soundboard() {
           Stop all
         </button>
       </main>
+      <FirstRunGuide />
     </div>
   );
 }

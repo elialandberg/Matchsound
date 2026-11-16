@@ -1,10 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Loader2, Play, Plus, Square, Trash2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Loader2,
+  Play,
+  Plus,
+  Settings,
+  Square,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { AppHeader } from "@/components/AppHeader";
 import { Equalizer } from "@/components/Equalizer";
+import { InstallNotice } from "@/components/InstallStorage";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,12 +41,14 @@ export const Route = createFileRoute("/library")({
       { title: "Sound Library — MatchSound" },
       {
         name: "description",
-        content: "Import MP3, WAV and M4A files from your phone and sort them into soundboard buttons.",
+        content:
+          "Import MP3, WAV and M4A files from your phone and sort them into soundboard buttons.",
       },
       { property: "og:title", content: "Sound Library — MatchSound" },
       {
         property: "og:description",
-        content: "Import MP3, WAV and M4A files from your phone and sort them into soundboard buttons.",
+        content:
+          "Import MP3, WAV and M4A files from your phone and sort them into soundboard buttons.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -92,15 +105,29 @@ function LibraryPage() {
             <h1 className="font-display text-3xl leading-none tracking-wide">Library</h1>
           </>
         }
+        right={
+          <Link
+            to="/settings"
+            aria-label="Settings and backup"
+            className="inline-flex size-11 items-center justify-center rounded-xl bg-secondary text-secondary-foreground active:bg-accent"
+          >
+            <Settings className="size-5" aria-hidden />
+          </Link>
+        }
       />
 
       <main className="flex flex-1 flex-col gap-5 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <InstallNotice />
         {/* Import */}
         <section className="rounded-2xl bg-surface p-4">
           <h2 className="font-condensed text-sm font-bold uppercase tracking-wider text-muted-foreground">
             Add sounds to
           </h2>
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Category for new sounds">
+          <div
+            className="mt-2 flex flex-wrap gap-2"
+            role="group"
+            aria-label="Category for new sounds"
+          >
             {CATEGORIES.map((c) => (
               <button
                 key={c.id}
