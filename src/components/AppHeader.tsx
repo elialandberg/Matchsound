@@ -35,7 +35,7 @@ export function Wordmark() {
       <span className="font-display text-3xl leading-none tracking-wide">
         Match<span className="text-primary">Sound</span>
       </span>
-      <span className="mt-1 font-condensed text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+      <span className="font-display text-2xl leading-none tracking-wide">
         SSK - F13
       </span>
     </span>
