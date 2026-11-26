@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { requestPersistentStorage, setupServiceWorker } from "../lib/pwa";
 import { Toaster } from "@/components/ui/sonner";
+import { useWakeLock } from "@/hooks/use-wake-lock";
 
 function NotFoundComponent() {
   return (
@@ -126,6 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useWakeLock();
 
   useEffect(() => {
     void setupServiceWorker();
