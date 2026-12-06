@@ -22,32 +22,12 @@ type PlayOptions = {
   loop?: boolean;
   /** Choose where to start once the real length of the file is known. */
   pickStart?: (duration: number) => number;
-  /** Fade the volume in from silence over this many milliseconds. */
-  fadeInMs?: number;
 };
 
 let audio: HTMLAudioElement | null = null;
 let currentUrl: string | null = null;
 let nowPlaying: NowPlaying = null;
 let pendingSeek: (() => void) | null = null;
-let fadeFrame: number | null = null;
-
-function clearFade() {
-  if (fadeFrame !== null) cancelAnimationFrame(fadeFrame);
-  fadeFrame = null;
-  if (audio) audio.volume = 1;
-}
-
-function startFade(el: HTMLAudioElement, url: string, ms: number) {
-  const begin = performance.now();
-  const step = (now: number) => {
-    if (currentUrl !== url) return;
-    const t = Math.min(1, (now - begin) / ms);
-    el.volume = t;
-    fadeFrame = t < 1 ? requestAnimationFrame(step) : null;
-  };
-  fadeFrame = requestAnimationFrame(step);
-}
 const lastPlayed = new Map<CategoryId, string>();
 let lastBreakStart: { soundId: string; start: number } | null = null;
 const listeners = new Set<() => void>();
@@ -84,7 +64,6 @@ function clearPendingSeek() {
 
 export function stopAll() {
   clearPendingSeek();
-  clearFade();
   if (audio) {
     audio.pause();
     audio.loop = false;
@@ -107,6 +86,7 @@ export async function playSound(
   const url = URL.createObjectURL(sound.blob);
   currentUrl = url;
   el.loop = options.loop ?? false;
+  el.volume = 1;
   el.src = url;
   el.currentTime = 0;
 
@@ -130,10 +110,8 @@ export async function playSound(
   }
 
   emit({ soundId: sound.id, name: sound.name, category: sound.category, source });
-  if (options.fadeInMs) el.volume = 0;
   try {
     await el.play();
-    if (options.fadeInMs && currentUrl === url) startFade(el, url, options.fadeInMs);
   } catch (err) {
     // A newer play/stop interrupted this one — not an error for the user.
     if (err instanceof DOMException && err.name === "AbortError") return;
@@ -162,7 +140,6 @@ export async function playCategory(category: CategoryId, sounds: SoundRecord[]) 
     // Break music: random start point, then loop the whole mix from 00:00.
     await playSound(next, "board", {
       loop: true,
-      fadeInMs: 1000,
       pickStart: (duration) => {
         const previous = lastBreakStart?.soundId === next.id ? lastBreakStart.start : null;
         const start = pickStartPosition(
